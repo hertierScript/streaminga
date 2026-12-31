@@ -36,7 +36,7 @@ return [
     ],
 
     'tmdb' => [
-        'key' => env('TMDB_API_KEY'),
+        'key' => env('TMDB_API_KEY', '5c6fb50c9a19275fa8ff8eba9df4b9de'),
     ],
 
 ];
