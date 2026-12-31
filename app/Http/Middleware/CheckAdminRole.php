@@ -15,17 +15,17 @@ class CheckAdminRole
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // $user = $request->user();
+        $user = $request->user();
 
-        // if (!$user) {
-        //     return redirect('/login');
-        // }
+        if (! $user) {
+            return $request->expectsJson() ? abort(401) : redirect()->guest(route('login'));
+        }
 
-        // Check if user has admin role
-        // if (!in_array($user->role, ['admin', 'super_admin'])) {
-        //     // Redirect end users to the movie browsing page
-        //     return redirect('/izisobanuye');
-        // }
+        if (! in_array($user->role, ['admin', 'super_admin'], true)) {
+            return $request->expectsJson() || $request->is('admin/api/*')
+                ? abort(403)
+                : redirect('/izisobanuye');
+        }
 
         return $next($request);
     }

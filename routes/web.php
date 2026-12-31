@@ -26,7 +26,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('admin-dashboard', function () {
         return redirect()->route('admin.dashboard');
-    });
+    })->middleware('admin');
 
     Route::get('admin/dashboard', function () {
         return Inertia::render('admin/dashboard');
@@ -34,44 +34,44 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('admin/notifications', function () {
         return Inertia::render('admin/movie-notifications');
-    })->name('admin.notifications');
+    })->middleware('admin')->name('admin.notifications');
 
     Route::get('admin/notifications/translated', function () {
         return Inertia::render('admin/movie-notifications');
-    })->name('admin.notifications.translated');
+    })->middleware('admin')->name('admin.notifications.translated');
 
     Route::get('admin/notifications/untranslated', function () {
         return Inertia::render('admin/movie-notifications');
-    })->name('admin.notifications.untranslated');
+    })->middleware('admin')->name('admin.notifications.untranslated');
 
     Route::get('admin/notifications/read', function () {
         return Inertia::render('admin/movie-notifications');
-    })->name('admin.notifications.read');
+    })->middleware('admin')->name('admin.notifications.read');
 
     Route::get('admin/movies', function () {
         return Inertia::render('admin/movies');
-    })->name('admin.movies');
+    })->middleware('admin')->name('admin.movies');
 
     Route::get('admin/untranslated-movies', function () {
         return Inertia::render('admin/untranslated-movies');
-    })->name('admin.untranslated-movies');
+    })->middleware('admin')->name('admin.untranslated-movies');
 
     Route::get('admin/comments', function () {
         return Inertia::render('admin/comments');
-    })->name('admin.comments');
+    })->middleware('admin')->name('admin.comments');
 
     Route::get('admin/users', function () {
         return Inertia::render('admin/users');
-    })->name('admin.users');
+    })->middleware('admin')->name('admin.users');
 
 
     Route::get('admin/analytics', function () {
         return Inertia::render('admin/analytics');
-    })->name('admin.analytics');
+    })->middleware('admin')->name('admin.analytics');
 
     Route::get('admin/subscriptions', function () {
         return Inertia::render('admin/subscriptions');
-    })->name('admin.subscriptions');
+    })->middleware('admin')->name('admin.subscriptions');
 
     Route::get('admin/reports', function (Illuminate\Http\Request $request) {
         $timeRange = $request->get('time_range', '30d');
@@ -84,7 +84,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('admin/hero', function () {
         return Inertia::render('admin/hero');
-    })->name('admin.hero');
+    })->middleware('admin')->name('admin.hero');
 
     Route::get('admin/settings', function () {
         return Inertia::render('admin/settings');
@@ -190,25 +190,6 @@ Route::get('category/{category}', function (Illuminate\Http\Request $request, $c
     ]);
 })->name('category');
 
-// Debug route to check auth status
-Route::get('auth-status', function () {
-    return response()->json([
-        'authenticated' => auth()->check(),
-        'user' => auth()->user(),
-        'session_id' => session()->getId()
-    ]);
-})->name('auth.status');
-
-// Test route to automatically login as admin for testing purposes
-Route::get('test-login', function () {
-    $user = \App\Models\User::where('email', 'hertiermunyaka047@gmail.com')->first();
-    if ($user) {
-        auth()->login($user);
-        return redirect()->route('admin.movies');
-    }
-    return response()->json(['error' => 'Admin user not found'], 404);
-});
-
 // Sanctum API routes
 Route::middleware('auth:sanctum')->get('/api/user', function (Request $request) {
     return $request->user();
@@ -255,12 +236,14 @@ Route::get('api/movies/genre/fantasy', [App\Http\Controllers\MovieController::cl
 Route::get('api/movies/genre/family', [App\Http\Controllers\MovieController::class, 'family']);
 
 // Admin movie management routes
-Route::middleware(['auth'])->prefix('admin')->group(function () {
+// View counting is called by ordinary signed-in viewers, so it has no admin check
+Route::middleware('auth')->post('admin/api/movies/{tmdbId}/increment-view', [App\Http\Controllers\MovieController::class, 'incrementViewCount']);
+
+Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     // Original movies (izidasobanuye)
     Route::get('api/movies', [App\Http\Controllers\MovieController::class, 'getAllMovies']);
     Route::post('api/movies', [App\Http\Controllers\MovieController::class, 'store'])->middleware('admin');
     Route::post('api/movies/{tmdbId}/toggle-delete', [App\Http\Controllers\MovieController::class, 'toggleDeleteStatus'])->middleware('admin');
-    Route::post('api/movies/{tmdbId}/increment-view', [App\Http\Controllers\MovieController::class, 'incrementViewCount']);
 
     // Izisobanuye movies
     Route::get('api/izisobanuye-movies', [App\Http\Controllers\MovieController::class, 'getIzisobanuyeMovies']);
